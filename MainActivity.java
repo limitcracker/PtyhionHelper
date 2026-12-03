@@ -7,6 +7,9 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ListView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class MainActivity extends Activity {
 	
 	private EditText editTextCurrentMO;
@@ -15,6 +18,8 @@ public class MainActivity extends Activity {
 	private EditText editTextWantedMO;
 	private ListView listViewResults;
 	private android.widget.Button calculateButton;
+	private ArrayAdapter<String> adapter;
+	private final List<String> results = new ArrayList<String>();
 	
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
@@ -27,6 +32,9 @@ public class MainActivity extends Activity {
 		editTextWantedMO = (EditText)findViewById(R.id.wanted_edittext);
 		listViewResults = (ListView)findViewById(R.id.result_list);
 		
+		adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, results);
+		listViewResults.setAdapter(adapter);
+		
 		calculateButton = (android.widget.Button)findViewById(R.id.calculate_button);
 		calculateButton.setOnClickListener(new OnClickListener() {
 			public void onClick(android.view.View v) {
@@ -37,34 +45,57 @@ public class MainActivity extends Activity {
 	}
 	
 	private void calculateMO(){
-		double currentMO = Double.parseDouble(editTextCurrentMO.getText().toString());
-		double passedCourses = Double.parseDouble(editTextPassedCourses.getText().toString());
-		double totalCourses = Double.parseDouble(editTextTotalCourses.getText().toString());
-		double wantedMO = Double.parseDouble(editTextWantedMO.getText().toString());
+		Double currentMO = readNumber(editTextCurrentMO);
+		Double passedCourses = readNumber(editTextPassedCourses);
+		Double totalCourses = readNumber(editTextTotalCourses);
+		Double wantedMO = readNumber(editTextWantedMO);
 		
-		double examinedMO;
+		results.clear();
 		
-		String[] values = getResources().getStringArray(R.array.results_list);
-		ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, values);
-		listViewResults.setAdapter(adapter);
+		if(currentMO == null || passedCourses == null || totalCourses == null || wantedMO == null){
+			results.add("Fill in all four fields with numbers.");
+			adapter.notifyDataSetChanged();
+			return;
+		}
 		
+		if(totalCourses.doubleValue() <= 0){
+			results.add("Total Courses must be greater than 0.");
+			adapter.notifyDataSetChanged();
+			return;
+		}
 		
-		String strNotEnough = "";
-		String strEnough = "";
+		int firstGrade = (int)Math.floor(wantedMO.doubleValue());
+		if(firstGrade < 0){
+			firstGrade = 0;
+		}
 		
-		int c = 0;
-		for(int i=(int)Math.floor(wantedMO); i < 11; i++){
-			examinedMO = ((currentMO * passedCourses) + (i*(totalCourses - passedCourses)))/totalCourses;
+		for(int i=firstGrade; i < 11; i++){
+			double examinedMO = ((currentMO.doubleValue() * passedCourses.doubleValue()) + (i*(totalCourses.doubleValue() - passedCourses.doubleValue())))/totalCourses.doubleValue();
 			
-			if(examinedMO < wantedMO){
-				strNotEnough = "If you get "+ (totalCourses - passedCourses) + "-> " + i + "s it's not enough\n";
-				values[c++] = strNotEnough;
+			if(examinedMO < wantedMO.doubleValue()){
+				results.add("If you get "+ (totalCourses.doubleValue() - passedCourses.doubleValue()) + "-> " + i + "s it's not enough");
 			}else{
-				strEnough = "If you get "+ (totalCourses - passedCourses) + "-> " + i + "s you 'll graduate with " + examinedMO + "\n";
-				values[c++] = strEnough;
+				results.add("If you get "+ (totalCourses.doubleValue() - passedCourses.doubleValue()) + "-> " + i + "s you 'll graduate with " + examinedMO);
 			}
 		}
 		
+		if(results.isEmpty()){
+			results.add("No grade between the wanted MO and 10 is possible.");
+		}
+		
+		adapter.notifyDataSetChanged();
+	}
+	
+	private Double readNumber(EditText field){
+		String text = field.getText().toString().trim();
+		if(text.length() == 0){
+			return null;
+		}
+		try{
+			return Double.valueOf(text);
+		}catch(NumberFormatException e){
+			return null;
+		}
 	}
 
 }

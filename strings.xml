@@ -10,11 +10,5 @@
     <string name="total_courses_text">Total Courses:</string>
     <string name="wantedmo_text">Wanted MO:</string>
     <string name="results_text">Results:</string>
-    <string-array name="results_list">
-        <item >ok</item>
-        <item >ok</item>
-        <item >ok</item>
-        <item >ok</item>
-    </string-array>
 
 </resources>
